@@ -1,0 +1,82 @@
+//configuracion para que la vista no ocupe el espacio reservado para el dispositivo nativo (status bar) y (options bar) esto es para Android 15+
+
+package io.ionic.starter;
+
+import android.os.Bundle;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
+import android.graphics.Color;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.ViewCompat;
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {
+    
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        
+        // SOLUCIÓN AVANZADA: Configurar edge-to-edge correctamente para Capacitor
+        configureCapacitorEdgeToEdge();
+    }
+    
+    @Override 
+    public void onStart() {
+        super.onStart();
+        // Aplicar configuración después de que la WebView esté lista
+        applyWebViewInsets();
+    }
+    
+    private void configureCapacitorEdgeToEdge() {
+        Window window = getWindow();
+        
+        // PASO 1: Habilitar edge-to-edge controlado
+        WindowCompat.setDecorFitsSystemWindows(window, false);
+        
+        // PASO 2: Configurar barras BLANCAS con texto negro
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            // Barras blancas (no transparentes)
+            window.setStatusBarColor(Color.WHITE);
+            window.setNavigationBarColor(Color.WHITE);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            
+            // Texto negro en barras blancas (Android 6.0+)
+            if (android.os.Build.VERSION.SDK_INT >= 23) {
+                View decorView = window.getDecorView();
+                decorView.setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE | 
+                    View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                );
+            }
+            
+            // Navigation bar con texto negro (Android 8.1+)
+            if (android.os.Build.VERSION.SDK_INT >= 27) {
+                View decorView = window.getDecorView();
+                int flags = decorView.getSystemUiVisibility();
+                decorView.setSystemUiVisibility(
+                    flags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+                );
+            }
+        }
+    }
+    
+    private void applyWebViewInsets() {
+        View rootView = findViewById(android.R.id.content);
+        if (rootView != null) {
+            ViewCompat.setOnApplyWindowInsetsListener(rootView, (view, insets) -> {
+                // Obtener las dimensiones de las safe areas
+                int topInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).top;
+                int bottomInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom;
+                int leftInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).left;
+                int rightInset = insets.getInsets(WindowInsetsCompat.Type.systemBars()).right;
+                
+                // Aplicar padding a la WebView para respetar safe areas
+                view.setPadding(leftInset, topInset, rightInset, bottomInset);
+                
+                return WindowInsetsCompat.CONSUMED;
+            });
+        }
+    }
+}
